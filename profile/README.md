@@ -3,11 +3,11 @@
 ![The Last of Us | Revival](image.png)
 
 <p align="center">
-  <strong>A community-driven project inspired by The Last of Us universe.</strong>
+  <strong>A community PC port of The Last of Us Remastered (PS4), with its own launcher, trophies and mods.</strong>
 </p>
 
 <p align="center">
-  <em>Project documentation · Core · Launcher</em>
+  <em>Core · Launcher · Mods</em>
 </p>
 
 ---
@@ -15,7 +15,7 @@
 ## Table of contents
 
 - [About the project](#about-the-project)
-- [Project goals](#project-goals)
+- [Features](#features)
 - [Repository structure](#repository-structure)
 - [Project components](#project-components)
   - [Core](#core)
@@ -27,7 +27,7 @@
 - [Code of conduct](#code-of-conduct)
 - [Bug reports and feature requests](#bug-reports-and-feature-requests)
 - [Security](#security)
-- [Third-party software and assets](#third-party-software-and-assets)
+- [Third-party software](#third-party-software)
 - [Disclaimer](#disclaimer)
 - [License](#license)
 - [Project status](#project-status)
@@ -36,255 +36,260 @@
 
 ## About the project
 
-**The Last of Us | Revival** is a project inspired by *The Last of Us*. This repository is the central entry point for the project and its related components, including the **Core** and the **Launcher**.
+**The Last of Us | Revival** runs *The Last of Us Remastered* for PS4 (**CUSA00552, update 1.11**) natively on Windows. It has two parts:
 
-The goal of this README is to explain the project at a high level, describe how its main parts fit together, and provide a starting point for contributors and users.
+- **[Core](https://github.com/TLOUR/core)** is the runtime. It loads the game's own executable, provides the PS4 system libraries the game calls, and draws through Vulkan using the shadPS4 video core.
+- **[Launcher](https://github.com/TLOUR/launcher)** is the app you open. In it you choose your game folder, change settings, see your trophies, switch mods on, and press **PLAY**.
 
-> **Note:** Project-specific implementation details—such as supported platforms, exact features, dependencies, commands, and release status—should be documented here once they are confirmed. They are intentionally not guessed in this document.
+> **The project ships no game files.** You need your own decrypted copy of the game.
 
-## Project goals
+## Features
 
-The project aims to provide a clear, maintainable foundation for its components. Its guiding goals are:
+### In the game
 
-- **Clear separation of responsibilities:** keep shared application logic separate from the user-facing launcher.
-- **Maintainability:** organize code and documentation so the project can evolve without becoming difficult to work on.
-- **Consistency:** keep conventions, configuration, and development practices aligned across components.
-- **Usability:** make setup, launching, and troubleshooting straightforward.
-- **Transparency:** document requirements, known limitations, changes, and contribution guidelines.
+- **Graphics settings:**
+  - Render resolutions from 480p to 4K.
+  - FSR upscaling with quality presets.
+  - Sharpening, anti-aliasing, anisotropic filtering and texture quality.
+- **Display:** windowed, borderless or fullscreen, with VSync.
+- **Frame rate limit:** 30 to 120 FPS. With VSync on, a limit above your monitor's refresh rate still runs at that limit, without tearing.
+- **Effects:** motion blur and other post-processing effects can be switched off.
+- **REVIVAL SETTINGS:** a settings page inside the game's own Options menu, in all of the game's languages.
+- **Story only:** Factions is removed from the main menu.
+- **Languages:** every language the game has, plus the dubs that are in your game folder.
+- **Controls:** mouse and keyboard, with sensitivity and invert settings, plus controller vibration.
+- **Loading:** loading screens are faster, because the frame limit is lifted while the game loads.
+- **Trophies:** PS4-style trophy pop-ups with each trophy's real name, grade and picture. The time of every unlock is saved.
+- **Extras:** extra shadows and Joel's volumetric flashlight. See [`docs/`](https://github.com/TLOUR/core/tree/main/docs).
+
+### Revival Mod Menu
+
+Switch it on in the launcher's **Mods** tab, then press **Insert** in game.
+
+- **No clip** lets you fly through walls:
+
+  | Key | Moves |
+  |---|---|
+  | Home | Forward |
+  | Delete | Back |
+  | ← / → | Left / right |
+  | Page Up | Up |
+  | Page Down | Down |
+
+  The keys and what they do show in the bottom-right corner, like the game's own prompts.
+- **Character model** swaps you live between **Joel, Ellie, Sarah, Tess and Tommy**, without restarting the encounter. Only models that are loaded in the current area can be chosen.
+
+### Launcher
+
+- **Tabs:** PLAY, SETTINGS and MODS, styled like the game's menus.
+- **Shortcuts:**
+
+  | Key | Action |
+  |---|---|
+  | F1 | Controls |
+  | F2 | Folders |
+  | F3 | Open log |
+  | F4 | Debug |
+  | Enter | Play |
+
+- **Trophies:** a card on the PLAY tab, and a page with all 50 trophies: their real names, descriptions, grades and pictures. Earned trophies show the date and time of the unlock.
+- **Discord sign-in (optional):** shows your name, avatar and play time.
+- **Updates:** the launcher checks for new versions, and the **UPDATE** button installs one without touching your saves.
+- **Shortcuts on disk:** once the game folder is set, the launcher creates a "The Last of Us Remastered" shortcut with the game's icon. **TLOU Game.exe** starts the game directly with your last settings.
 
 ## Repository structure
 
-The repository is expected to contain the project’s main components and supporting resources. The exact layout may differ; update this example to match the actual repository.
+The project has two repositories. Keep them side by side:
 
 ```text
-.
-├── image.png             # Project banner displayed at the top of this README
-├── Core/                 # Core component
-├── Launcher/             # Launcher application
-├── docs/                 # Additional documentation (if present)
-├── .gitignore
-└── README.md
+TLOUR/
+├── core/        # github.com/TLOUR/core: the runtime, tools and analysis data
+├── launcher/    # github.com/TLOUR/launcher: the launcher
+└── mods/        # optional: one folder per mod, each with a mod.json
 ```
 
-If the repository uses different folder names or a different layout, replace this tree with the real structure.
+The launcher looks for `core` next to it. You can also point it there with the `TLOU_CORE` environment variable, or with a `core-path.txt` file beside the launcher.
 
 ## Project components
 
 ### Core
 
-The **Core** is one of the main components of The Last of Us | Revival. It is intended to contain the shared or foundational functionality used by the wider project.
+| Path | Contents |
+|---|---|
+| `gow3_pc/src/` | The C runtime: the loader and the PS4 system libraries (memory, threads, files, save data, ATRAC9 and MP3 audio, pad, video decoding, services), plus the game's hooks for menus, trophies and mods. |
+| `gow3_pc/gpu/` | The GPU library: the shadPS4 video core (command processor, shader recompiler, Vulkan renderer, caches), and `shim/` (window, settings, overlays, trophy pop-ups, mod menu). |
+| `gow3_pc/scripts/` | Preparation of the game's executable and of its update. |
+| `gow3_pc/tests/` | Unit tests, as CMake targets built on demand. |
+| `gow3_pc/packaging/` | Build notes and the player's README for the release packages. |
+| `tools/` | `probe_tlou.py`, which prepares the game and starts the runtime, and its helpers. |
+| `analysis/` | Analysis data of the game. At run time it also holds the log, the settings and the saves. |
+| `docs/` | Notes on individual features. |
 
-Depending on the implementation, this may include:
-
-- Shared application logic and services.
-- Common models, types, or data structures.
-- Internal utilities and reusable functionality.
-- Interfaces used by other project components.
-- Core configuration and integration points.
-
-The exact responsibilities and public interfaces should be documented in the Core-specific README or technical documentation.
-
-**Core documentation:** `Core/README.md` (if available).
+The runtime began as the gow3_pc project and keeps its names internally: `gow3-probe.exe` and the `GOW3_*` settings. More in [`gow3_pc/README.md`](https://github.com/TLOUR/core/blob/main/gow3_pc/README.md).
 
 ### Launcher
 
-The **Launcher** is the user-facing entry point for starting or interacting with the project.
-
-Depending on the implementation, it may be responsible for:
-
-- Providing the launch and user interaction flow.
-- Reading and validating user configuration.
-- Checking the availability of required files or components.
-- Coordinating with the Core where applicable.
-- Displaying useful status information and error messages.
-
-The launcher’s actual features, supported operating systems, and setup process should be listed here once verified.
-
-**Launcher documentation:** `Launcher/README.md` (if available).
+| Path | Contents |
+|---|---|
+| `tlou_launcher.pyw` | The launcher (Python, Tkinter and Pillow). |
+| `bridge.py` | Finds the core folder. |
+| `updater.py` | Checks for new versions and installs them. |
+| `discord_login.py` | The optional Discord sign-in. |
+| `assets/` | Pictures, and the trophy list (`trophies-tlou.txt`). |
+| `tlou-launcher.c`, `tlou-game.c`, `build-starters.sh` | The small **TLOU Launcher.exe** and **TLOU Game.exe** starters. |
+| `release/` | The bundled Python and the copy of the launcher used in release packages. |
 
 ## Getting started
 
-Before using or developing the project, check the requirements and setup instructions maintained by the repository.
-
 ### Requirements
 
-Fill in this section with the confirmed requirements:
-
-- **Operating system:** `[supported operating systems]`
-- **Runtime:** `[required runtime and version, if applicable]`
-- **SDK / toolchain:** `[required SDK and version, if applicable]`
-- **Dependencies:** `[dependency manager and required packages]`
-- **Additional requirements:** `[other prerequisites]`
-
-Do not install or run software from untrusted sources. Use the official installation instructions for each required tool.
+- **Windows:** 64-bit Windows 10 or 11.
+- **Graphics card:** one with Vulkan support.
+- **The game:** your own decrypted copy of *The Last of Us Remastered* for PS4 (CUSA00552), with update 1.11.
+- **Python:** not needed for the release package, which brings its own.
 
 ### Installation
 
-1. Clone the repository:
+1. Download the latest release package and extract it to a folder with plenty of free space.
+2. Open **TLOU Launcher.exe**.
+3. Press **F2 (Folders)** and choose **Game files**: the folder that has `eboot.bin`. The launcher looks for update 1.11 next to it, in a folder with the same name ending in `-patch` (for example `CUSA00552` and `CUSA00552-patch`).
+4. Press **Enter** or click **PLAY**.
 
-   ```bash
-   git clone <repository-url>
-   ```
+The first start takes longer while shaders compile, and there may be some stutter until they are cached.
 
-2. Enter the project directory:
+### Running from source
 
-   ```bash
-   cd <repository-directory>
-   ```
-
-3. Follow the setup instructions for the Core and Launcher.
-4. Install the dependencies required by the actual project.
-5. Build and run the component using its documented commands.
-
-The commands above are a starting point, not verified build instructions. Replace them with the exact commands for this repository before publishing a release.
-
-### Running the project
-
-Add the confirmed run instructions here. For example:
+Build the runtime (see [Build and development](#build-and-development)), then start the launcher:
 
 ```bash
-# Replace with the actual command used to start the project
-<run-command>
+python launcher/tlou_launcher.pyw
 ```
 
-If the Core and Launcher must be started or configured separately, document each workflow in its own section.
+It needs Python 3 with Tkinter and Pillow. The bundled `launcher/release/python/python.exe` has both.
+
+To start the game without the launcher:
+
+```bash
+python core/tools/probe_tlou.py --game "<game folder>" --boot --seconds 0
+```
 
 ## Configuration
 
-Document configuration options here, including where configuration files are stored, which values are required, and whether a restart is needed after changes.
+Most settings are changed in the launcher's **SETTINGS** tab, or in game under **Options → REVIVAL SETTINGS**.
 
-| Setting | Description | Default |
-|---|---|---|
-| `[setting-name]` | `[what the setting controls]` | `[default value]` |
+| File or folder | What it holds |
+|---|---|
+| `tlou.ini` (in the saves folder) | The game's settings, written by both the launcher and the game. |
+| `core/analysis/tlou-user/` | The default saves folder: saves, `tlou.ini`, the launcher's `launcher.json` and the shader cache. |
+| `<saves>/trophy/` | `trophy00.txt` (the unlock history) and `names.txt` (trophy names and descriptions). |
+| `core/analysis/tlou/boot.log` | The game's log. **F3** opens it. |
+| `mods/<id>/mod.json` | A mod: `id`, `name`, `version`, `author`, `description` and `enabled`. |
 
-**Configuration guidance:**
+**Environment variables:**
 
-- Do not commit credentials, private keys, access tokens, or other secrets.
-- Keep local machine-specific settings out of version control.
-- Provide safe example values in sample configuration files.
-- Document required and optional settings separately.
+| Variable | What it does |
+|---|---|
+| `TLOU_CORE` | Points to the core folder. |
+| `TLOU_UPDATE` | Points to the update folder. |
+| `GOW3_DATA_DIR` | Moves the player data folder. |
+| `GOW3_*` | Diagnostic switches, listed in `gow3_pc/README.md`. |
 
-If the project does not require user configuration, state that explicitly.
+> Never commit `analysis/tlou-user/`. It holds your saves, your settings and your Discord sign-in.
 
 ## Build and development
 
-This section should contain the real commands and tool versions used by the project.
+The runtime builds with **MSYS2's CLANG64 toolchain**. The package list is in [`gow3_pc/packaging/windows/README.md`](https://github.com/TLOUR/core/blob/main/gow3_pc/packaging/windows/README.md).
 
 | Task | Command |
 |---|---|
-| Install dependencies | `[command]` |
-| Build Core | `[command]` |
-| Build Launcher | `[command]` |
-| Run tests | `[command]` |
-| Run in development mode | `[command]` |
-| Create a release build | `[command]` |
+| Get the bundled libraries | `git submodule update --init --recursive` (in `core`) |
+| Build the runtime | `gow3_pc/build.sh`. The result is `gow3_pc/out/gow3-probe.exe`. |
+| Build and run a unit test | `cmake --build gow3_pc/out/gpu --target menu-exit-hook-test` |
+| Run the launcher from source | `python launcher/tlou_launcher.pyw` |
+| Build the starters | `launcher/build-starters.sh "TLOU Launcher.exe" "TLOU Game.exe"` |
 
 ### Development recommendations
 
-- Follow the formatting and naming conventions already used in the codebase.
-- Keep changes focused and avoid unrelated refactoring in feature or bug-fix changes.
-- Update documentation when changing user-facing behavior or setup requirements.
-- Add or update tests when introducing or changing functionality.
-- Never commit generated files, local build output, or secrets unless the repository explicitly requires them.
+- **Conventions:** follow the conventions already in the code, and explain *why* in comments, with the date of the finding.
+- **Focus:** keep each change focused on one thing.
+- **Testing:** test in game, and check that `boot.log` has no `Fault:` or `ASSERTION` lines.
+- **What not to commit:** saves, settings, sign-in data, shader caches, logs or build output.
 
 ## Contributing
 
-Contributions, suggestions, and constructive feedback are welcome, subject to the project’s contribution process.
+Contributions are welcome. Open each change against the repository it belongs to: `core` for the runtime, `launcher` for the launcher.
 
-### Suggested contribution workflow
-
-1. Check existing issues and discussions before starting significant work.
+1. Check existing issues before starting larger work.
 2. Create a branch for your change.
-3. Keep the change focused and explain why it is needed.
-4. Test the affected functionality.
-5. Update relevant documentation.
-6. Open a pull request with a clear description and any relevant screenshots, logs, or test results.
+3. Test the change in game.
+4. Open a pull request that explains what changed and why, with screenshots or log lines where they help.
 
-Before contributing, check whether the repository contains a `CONTRIBUTING.md` file and follow it if present.
-
-### Pull request checklist
-
-- [ ] The change has a clear purpose.
-- [ ] The code follows the project’s existing conventions.
-- [ ] Relevant tests have been added or updated.
-- [ ] Documentation has been updated where necessary.
-- [ ] No secrets or personal data have been committed.
-- [ ] The change has been tested in the relevant environment.
+**Checklist:**
+- [ ] The change has a clear purpose and follows the code's conventions.
+- [ ] It was tested in game, and `boot.log` shows no faults.
+- [ ] No saves, sign-in data or other personal data are included.
 
 ## Code of conduct
 
-Be respectful and constructive when interacting with contributors and users. Harassment, discrimination, personal attacks, and deliberately disruptive behavior are not acceptable.
-
-If the project adopts a formal code of conduct, link it here.
+Be respectful and constructive. Harassment, discrimination, personal attacks and deliberately disruptive behaviour are not accepted.
 
 ## Bug reports and feature requests
 
-When opening an issue, include as much relevant information as possible.
+**A bug report should include:**
+- The part affected (core or launcher) and what happened.
+- The steps to reproduce it.
+- What you expected instead.
+- Your `core/analysis/tlou/boot.log`, with personal paths removed.
+- Your Windows version, graphics card and driver, and the settings you used.
+- Where in the game it happens.
 
-For a bug report, include:
-
-- A clear and descriptive title.
-- The component affected (Core, Launcher, or another area).
-- The steps needed to reproduce the issue.
-- What you expected to happen.
-- What actually happened.
-- Relevant logs or error messages, with sensitive information removed.
-- Environment details, such as operating system and version.
-
-For a feature request, explain the problem the feature would solve, the expected behavior, and any relevant use cases.
-
-Use the repository’s issue templates if they are available.
+**A feature request should explain** the problem it would solve and how it should work.
 
 ## Security
 
-Please do not publish vulnerabilities, credentials, private configuration, or exploitable details in public issues.
+Please don't post vulnerabilities, credentials or private files in public issues. Report security problems to the maintainers privately.
 
-For security-sensitive reports, add the project’s private reporting contact or security policy here:
+## Third-party software
 
-`[security contact or private vulnerability reporting instructions]`
+Core builds on these:
+- [shadPS4](https://github.com/shadps4-emu/shadPS4)'s video core
+- SDL3
+- Vulkan
+- FSR
+- FFmpeg
+- Boost
+- fmt
+- glslang and the SPIR-V tools
+- sirit
+- xbyak
+- Zydis
+- magic_enum
+- miniz
+- LibAtrac9
 
-Until a private reporting channel is configured, avoid including sensitive information in public discussions.
+The launcher uses Python, Tkinter and Pillow.
 
-## Third-party software and assets
-
-This project may rely on third-party libraries, tools, services, or assets. Their respective owners retain their rights, and each dependency remains subject to its own license and terms.
-
-A complete dependency and attribution list should be maintained in the relevant package manifests, notices, or a dedicated acknowledgements document.
-
-Do not add third-party assets unless their usage is permitted and their source and license requirements have been checked.
+Each of these keeps its own license. The release package's `licenses` folder lists them.
 
 ## Disclaimer
 
-**The Last of Us | Revival is an independent, community-driven project and is not affiliated with, endorsed by, sponsored by, or officially connected to Naughty Dog, Sony Interactive Entertainment, or any other rights holder.**
+**The Last of Us | Revival is an independent, community-driven project. It is not affiliated with, endorsed by, sponsored by or connected to Naughty Dog, Sony Interactive Entertainment or any other rights holder.**
 
-*The Last of Us* and related names, characters, imagery, trademarks, and other intellectual property belong to their respective owners. Any references are used for identification and descriptive purposes. This project does not claim ownership of third-party intellectual property.
-
-If the project’s actual relationship, permissions, or distribution model differs, revise this disclaimer accordingly and obtain appropriate legal guidance where necessary.
+*The Last of Us* and related names, characters, images and trademarks belong to their owners. The project ships no game files: you need your own copy of the game.
 
 ## License
 
-No license is specified by this README. Until a license is added to the repository, do not assume that the source code, artwork, or other project materials are available for reuse, modification, or redistribution.
-
-If the project is intended to be open source, add the chosen license as a `LICENSE` file and reference it here:
-
-`[Chosen license]`
-
-Remember that code, artwork, logos, and other assets may have different rights or licensing terms.
+The runtime includes the shadPS4 video core, which is licensed under the **GNU GPL v2 or later**, so the runtime is distributed under the GPL v2 or later. Bundled libraries keep their own licenses.
 
 ## Project status
 
-**Current status:** `[in development / experimental / beta / stable — confirm before publishing]`
-
-For release notes, completed work, and planned changes, see:
+**In active development.** Expect bugs, and frame-rate drops in heavy areas.
 
 - [Releases](../../releases)
 - [Issues](../../issues)
-- [Project discussions](../../discussions)
-
-These links work on common Git hosting platforms when the repository provides the corresponding sections.
 
 ---
 
 <p align="center">
-  <sub>Made with care by the The Last of Us | Revival project contributors.</sub>
+  <sub>Made with care by The Last of Us | Revival contributors.</sub>
 </p>
