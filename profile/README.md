@@ -62,23 +62,6 @@
 - **Trophies:** PS4-style trophy pop-ups with each trophy's real name, grade and picture. The time of every unlock is saved.
 - **Extras:** extra shadows and Joel's volumetric flashlight. See [`docs/`](https://github.com/TLOUR/core/tree/main/docs).
 
-### Revival Mod Menu
-
-Switch it on in the launcher's **Mods** tab, then press **Insert** in game.
-
-- **No clip** lets you fly through walls:
-
-  | Key | Moves |
-  |---|---|
-  | Home | Forward |
-  | Delete | Back |
-  | ← / → | Left / right |
-  | Page Up | Up |
-  | Page Down | Down |
-
-  The keys and what they do show in the bottom-right corner, like the game's own prompts.
-- **Character model** swaps you live between **Joel, Ellie, Sarah, Tess and Tommy**, without restarting the encounter. Only models that are loaded in the current area can be chosen.
-
 ### Launcher
 
 - **Tabs:** PLAY, SETTINGS and MODS, styled like the game's menus.
